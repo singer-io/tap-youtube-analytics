@@ -10,7 +10,7 @@ from requests import session
 from requests.exceptions import ChunkedEncodingError, ConnectionError, Timeout
 from singer import get_logger, metrics
 
-from tap_youtube_analytics.exceptions import ERROR_CODE_EXCEPTION_MAPPING, YoutubeAnalyticsError, YoutubeAnalyticsBackoffError, YoutubeAnalyticsRateLimitError
+from tap_youtube_analytics.exceptions import ERROR_CODE_EXCEPTION_MAPPING, YoutubeAnalyticsError, YoutubeAnalyticsBackoffError, YoutubeAnalyticsForbiddenError, YoutubeAnalyticsRateLimitError
 
 LOGGER = get_logger()
 REQUEST_TIMEOUT = 300
@@ -26,6 +26,8 @@ def raise_for_error(response: requests.Response) -> None:
         response_json = response.json()
     except Exception:
         response_json = {}
+    if not isinstance(response_json, dict):
+        response_json = {}
     if response.status_code not in [200, 201, 204]:
         if response_json.get("error"):
             message = f"HTTP-error-code: {response.status_code}, Error: {response_json.get('error')}"
@@ -36,6 +38,22 @@ def raise_for_error(response: requests.Response) -> None:
                     response.status_code, {}).get("message", "Unknown Error")))
         exc = ERROR_CODE_EXCEPTION_MAPPING.get(
             response.status_code, {}).get("raise_exception", YoutubeAnalyticsError)
+        if response.status_code == 403:
+            error = response_json.get("error")
+            errors = error.get("errors") if isinstance(error, dict) else None
+            reasons = [
+                item.get("reason") if isinstance(item, dict) else None
+                for item in errors
+            ] if isinstance(errors, list) else []
+            if reasons and all(reason in ("forbidden", "insufficientPermissions",
+                                           "insufficientPermission", "permissionDenied",
+                                           "accessDenied") for reason in reasons):
+                exc = YoutubeAnalyticsForbiddenError
+            elif reasons and all(reason in ("rateLimitExceeded", "userRateLimitExceeded")
+                                 for reason in reasons):
+                exc = YoutubeAnalyticsRateLimitError
+            else:
+                exc = YoutubeAnalyticsError
         raise exc(message, response) from None
 
 class Client:

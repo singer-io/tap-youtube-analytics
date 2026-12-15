@@ -15,8 +15,10 @@ from tap_youtube_analytics.discover import (
     check_stream_access,
     discover,
 )
+from tap_youtube_analytics.client import raise_for_error
 from tap_youtube_analytics.exceptions import (
     YoutubeAnalyticsBadRequestError,
+    YoutubeAnalyticsError,
     YoutubeAnalyticsForbiddenError,
     YoutubeAnalyticsNotFoundError,
     YoutubeAnalyticsNoAccessibleStreamsError,
@@ -227,6 +229,31 @@ class TestReportingStreamAccess(unittest.TestCase):
         )
 
         self.assertTrue(result)
+
+
+class TestQuotaDuringDiscovery(unittest.TestCase):
+    def test_quota_error_aborts_each_access_probe(self):
+        for failing_request in ("channels", "reporting_jobs", "job_create"):
+            with self.subTest(failing_request=failing_request):
+                response = MagicMock(status_code=403)
+                response.json.return_value = {
+                    "error": {"errors": [{"reason": "quotaExceeded"}]}
+                }
+                client = MagicMock()
+                client.reporting_url = "https://youtubereporting.googleapis.com/v1"
+
+                def request(**kwargs):
+                    if kwargs["endpoint"] == failing_request:
+                        raise_for_error(response)
+                    return {}
+
+                client.get.side_effect = request
+                client.post.side_effect = request
+                schemas, field_metadata = _minimal_schemas("channels", "channel_basic")
+                with self.assertRaises(YoutubeAnalyticsError) as raised:
+                    _apply_access_checks(client, schemas, field_metadata)
+                self.assertIs(type(raised.exception), YoutubeAnalyticsError)
+                self.assertEqual(set(schemas), {"channels", "channel_basic"})
 
 
 # ---------------------------------------------------------------------------
