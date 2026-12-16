@@ -1,5 +1,3 @@
-from datetime import datetime as dt, timedelta
-
 from base import YoutubeAnalyticsBaseTest
 from tap_tester.base_suite_tests.pagination_test import PaginationTest
 from tap_tester.jira_client import JiraClient, CONFIGURATION_ENVIRONMENT
@@ -29,11 +27,6 @@ class YoutubeAnalyticsPaginationTest(PaginationTest, YoutubeAnalyticsBaseTest):
     @classmethod
     def expected_stream_names(cls):
         return super().expected_stream_names().union(cls.NEWLY_DISCOVERED_STREAMS)
-
-    @property
-    def start_date(self):
-        """Set start_date further back to ensure videos have accumulated over time."""
-        return self.timedelta_formatted(dt.utcnow(), delta=timedelta(days=-90))
 
     request_window_size = 30
 
