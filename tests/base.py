@@ -504,6 +504,7 @@ class YoutubeAnalyticsBaseTest(BaseCase):
         # We don't have access to these streams
         return {
             'playlist_basic',
+            'channel_basic',
             'channel_demographics',
             'channel_province',
             'channel_device_os',
