@@ -38,6 +38,8 @@ class YoutubeAnalyticsInterruptedSyncTest(InterruptedSyncTest, YoutubeAnalyticsB
             "channels",
             "playlists",
             "videos",
+            # This account's channel_basic reports are empty; retain discovery coverage.
+            "channel_basic",
             # Newly added streams to exclude from interrupted sync test
             *self.NEWLY_DISCOVERED_STREAMS
         })

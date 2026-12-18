@@ -1,6 +1,5 @@
 from base import YoutubeAnalyticsBaseTest
 from tap_tester.base_suite_tests.pagination_test import PaginationTest
-from tap_tester.jira_client import JiraClient, CONFIGURATION_ENVIRONMENT
 
 
 class YoutubeAnalyticsPaginationTest(PaginationTest, YoutubeAnalyticsBaseTest):
@@ -57,14 +56,8 @@ class YoutubeAnalyticsPaginationTest(PaginationTest, YoutubeAnalyticsBaseTest):
     def test_record_count_greater_than_page_limit(self):
         """Tests that the target received more records than the page limit for each stream.
 
-        Skips if SAC-31807 is not yet done (YouTube API pagination bug is open).
         Skips if test account doesn't have enough records to test pagination.
         """
-        jira = JiraClient(CONFIGURATION_ENVIRONMENT)
-        status = jira.get_status_category("SAC-31807")
-        if status != "done":
-            self.skipTest("Skipping pagination test: SAC-31807 is not yet resolved (status: {})".format(status))
-
         for stream in self.streams_to_test():
             with self.subTest(stream=stream):
                 page_limit = self.expected_page_size(stream)

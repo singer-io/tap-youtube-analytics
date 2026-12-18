@@ -33,5 +33,6 @@ class YoutubeAnalyticsAutomaticFields(MinimumSelectionTest, YoutubeAnalyticsBase
         return super().expected_stream_names().union(cls.NEWLY_DISCOVERED_STREAMS)
 
     def streams_to_test(self):
-        streams_to_exclude = self.get_streams_to_exclude()
+        # This account's channel_basic reports are empty; retain discovery coverage.
+        streams_to_exclude = self.get_streams_to_exclude().union({"channel_basic"})
         return self.expected_stream_names().difference(streams_to_exclude)

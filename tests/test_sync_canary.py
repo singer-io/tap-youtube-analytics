@@ -36,5 +36,6 @@ class YoutubeAnalyticsSyncCanaryTest(SyncCanaryTest, YoutubeAnalyticsBaseTest):
 
     def streams_to_test(self):
         """Only test streams known to have records in the test account."""
-        streams_to_exclude = self.get_streams_to_exclude()
+        # This account's channel_basic reports are empty; retain discovery coverage.
+        streams_to_exclude = self.get_streams_to_exclude().union({"channel_basic"})
         return self.expected_stream_names().difference(streams_to_exclude)
