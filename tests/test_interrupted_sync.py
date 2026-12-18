@@ -38,6 +38,10 @@ class YoutubeAnalyticsInterruptedSyncTest(InterruptedSyncTest, YoutubeAnalyticsB
             "channels", 
             "playlists", 
             "videos",
+            # channel_basic has an accessible, existing reporting job, but the
+            # test channel has no recorded viewer activity, so every report
+            # for this type is empty. Covered at the discovery level only.
+            "channel_basic",
             # Newly added streams to exclude from interrupted sync test
             *self.NEWLY_DISCOVERED_STREAMS
         })

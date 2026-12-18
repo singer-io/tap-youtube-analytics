@@ -45,12 +45,18 @@ def raise_for_error(response: requests.Response) -> None:
                 item.get("reason") if isinstance(item, dict) else None
                 for item in errors
             ] if isinstance(errors, list) else []
-            if reasons and all(reason in ("forbidden", "insufficientPermissions",
-                                           "insufficientPermission", "permissionDenied",
-                                           "accessDenied") for reason in reasons):
+            # The Reporting API (and other Google APIs using the RPC-style error
+            # format) omits the "errors" list and instead reports a top-level
+            # "status" string (e.g. "PERMISSION_DENIED", "RESOURCE_EXHAUSTED").
+            rpc_status = error.get("status") if isinstance(error, dict) else None
+            if (reasons and all(reason in ("forbidden", "insufficientPermissions",
+                                            "insufficientPermission", "permissionDenied",
+                                            "accessDenied") for reason in reasons)) \
+                    or rpc_status in ("PERMISSION_DENIED", "FORBIDDEN"):
                 exc = YoutubeAnalyticsForbiddenError
-            elif reasons and all(reason in ("rateLimitExceeded", "userRateLimitExceeded")
-                                 for reason in reasons):
+            elif (reasons and all(reason in ("rateLimitExceeded", "userRateLimitExceeded")
+                                  for reason in reasons)) \
+                    or rpc_status == "RESOURCE_EXHAUSTED":
                 exc = YoutubeAnalyticsRateLimitError
             else:
                 exc = YoutubeAnalyticsError

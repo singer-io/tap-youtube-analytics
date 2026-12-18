@@ -248,6 +248,36 @@ class TestClientCoverage(unittest.TestCase):
         with self.assertRaises(YoutubeAnalyticsError):
             raise_for_error(resp)
 
+    def test_raise_for_error_403_rpc_status_permission_denied(self):
+        # Reporting API (and other RPC-style) 403 bodies report a top-level
+        # "status" string instead of an "errors" list with "reason" entries.
+        resp = MagicMock()
+        resp.status_code = 403
+        resp.json.return_value = {
+            "error": {"code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED"}
+        }
+        with self.assertRaises(YoutubeAnalyticsForbiddenError):
+            raise_for_error(resp)
+
+    def test_raise_for_error_403_rpc_status_resource_exhausted(self):
+        resp = MagicMock()
+        resp.status_code = 403
+        resp.json.return_value = {
+            "error": {"code": 403, "message": "Quota exceeded", "status": "RESOURCE_EXHAUSTED"}
+        }
+        with self.assertRaises(YoutubeAnalyticsRateLimitError):
+            raise_for_error(resp)
+
+    def test_raise_for_error_403_unknown_reason_falls_back_to_generic(self):
+        resp = MagicMock()
+        resp.status_code = 403
+        resp.json.return_value = {
+            "error": {"code": 403, "message": "Something else", "status": "SOME_OTHER_STATUS"}
+        }
+        with self.assertRaises(YoutubeAnalyticsError) as ctx:
+            raise_for_error(resp)
+        self.assertIs(type(ctx.exception), YoutubeAnalyticsError)
+
     def test_enter_exit_and_helpers(self):
         with patch.object(self.client, "check_api_credentials") as mock_check:
             self.client.__enter__()
