@@ -248,6 +248,25 @@ class TestClientCoverage(unittest.TestCase):
         with self.assertRaises(YoutubeAnalyticsError):
             raise_for_error(resp)
 
+    def test_raise_for_error_403_rpc_status(self):
+        cases = (
+            ("PERMISSION_DENIED", YoutubeAnalyticsForbiddenError),
+            ("FORBIDDEN", YoutubeAnalyticsForbiddenError),
+            ("RESOURCE_EXHAUSTED", YoutubeAnalyticsRateLimitError),
+            ("SOME_OTHER_STATUS", YoutubeAnalyticsError),
+        )
+        for status, expected_exception in cases:
+            with self.subTest(status=status):
+                response = MagicMock()
+                response.status_code = 403
+                response.json.return_value = {
+                    "error": {"code": 403, "message": "API error", "status": status}
+                }
+                with self.assertRaises(expected_exception) as context:
+                    raise_for_error(response)
+                self.assertIs(type(context.exception), expected_exception)
+                self.assertIs(context.exception.response, response)
+
     def test_enter_exit_and_helpers(self):
         with patch.object(self.client, "check_api_credentials") as mock_check:
             self.client.__enter__()

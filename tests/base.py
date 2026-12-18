@@ -1,5 +1,6 @@
 import os
 
+from singer import utils
 from tap_tester.base_suite_tests.base_case import BaseCase
 
 
@@ -11,6 +12,11 @@ class YoutubeAnalyticsBaseTest(BaseCase):
     """
     start_date = "2019-01-01T00:00:00Z"
     PARENT_TAP_STREAM_ID = "parent-tap-stream-id"
+
+    @staticmethod
+    def parse_date(date_value):
+        """Parse record and bookmark timestamps as UTC, not host-local time."""
+        return utils.strptime_to_utc(date_value)
 
     @staticmethod
     def tap_name():
